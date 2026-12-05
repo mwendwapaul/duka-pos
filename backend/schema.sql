@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS businesses (id SERIAL PRIMARY KEY, name TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), name TEXT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT DEFAULT 'admin');
+CREATE TABLE IF NOT EXISTS products (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), name TEXT NOT NULL, price NUMERIC(12,2) NOT NULL, cost NUMERIC(12,2) DEFAULT 0, qty INT NOT NULL DEFAULT 0, min_qty INT NOT NULL DEFAULT 5);
+CREATE TABLE IF NOT EXISTS customers (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), name TEXT NOT NULL, phone TEXT);
+CREATE TABLE IF NOT EXISTS suppliers (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), name TEXT NOT NULL, phone TEXT);
+CREATE TABLE IF NOT EXISTS sales (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), customer_id INT REFERENCES customers(id), total NUMERIC(12,2) NOT NULL, payment_method TEXT NOT NULL, paid BOOLEAN DEFAULT false, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS sale_items (id SERIAL PRIMARY KEY, sale_id INT REFERENCES sales(id), product_id INT REFERENCES products(id), qty INT NOT NULL, unit_price NUMERIC(12,2) NOT NULL, unit_cost NUMERIC(12,2) DEFAULT 0);
+CREATE TABLE IF NOT EXISTS stock_movements (id SERIAL PRIMARY KEY, product_id INT REFERENCES products(id), change INT NOT NULL, reason TEXT, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS expenses (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), title TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL, category TEXT DEFAULT 'General', created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS mpesa_transactions (id SERIAL PRIMARY KEY, business_id INT REFERENCES businesses(id), sale_id INT REFERENCES sales(id), phone TEXT, amount NUMERIC(12,2), checkout_request_id TEXT UNIQUE, mpesa_receipt TEXT, status TEXT DEFAULT 'pending', matched BOOLEAN DEFAULT false, created_at TIMESTAMPTZ DEFAULT now());
+ALTER TABLE products ADD COLUMN IF NOT EXISTS cost NUMERIC(12,2) DEFAULT 0;
+ALTER TABLE sale_items ADD COLUMN IF NOT EXISTS unit_cost NUMERIC(12,2) DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_sales_biz ON sales(business_id, created_at);
+ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS voided BOOLEAN DEFAULT false;
